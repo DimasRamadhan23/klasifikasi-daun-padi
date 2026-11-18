@@ -6,4 +6,4 @@ Isi folder ini dibuat otomatis oleh `tools/konversi_model.py`:
 - `group1-shard*of*.bin` — bobot model
 - `metadata.json` — daftar kelas dan informasi input/output
 
-Cara membuatnya ada di `WEBSITE.md`, bagian "Cara menyiapkan model".
+Cara membuatnya ada di `README.md`, bagian "Cara menyiapkan model".

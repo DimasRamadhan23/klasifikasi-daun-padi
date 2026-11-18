@@ -1,7 +1,7 @@
-# Struktur Website Klasifikasi Penyakit Daun Padi
+# Klasifikasi Penyakit Daun Padi
 
 Website statis (HTML, CSS, JavaScript) untuk mendeteksi penyakit daun padi dari foto.
-Model ResNet-50 dari notebook [Rice_Leaf_Disease-2.ipynb](Rice_Leaf_Disease-2.ipynb) dijalankan
+Model ResNet-50 dari notebook [notebook/Rice_Leaf_Disease-2.ipynb](notebook/Rice_Leaf_Disease-2.ipynb) dijalankan
 **langsung di browser** dengan TensorFlow.js, jadi tidak perlu server Python dan foto tidak dikirim ke mana pun.
 
 ---
@@ -10,8 +10,14 @@ Model ResNet-50 dari notebook [Rice_Leaf_Disease-2.ipynb](Rice_Leaf_Disease-2.ip
 
 ```
 Klasifikasi Penyakit Daun Padi/
-├── Rice_Leaf_Disease-2.ipynb        # notebook penelitian (pelatihan model)
-├── WEBSITE.md                       # dokumen ini
+├── README.md                        # dokumen ini
+│
+├── notebook/
+│   └── Rice_Leaf_Disease-2.ipynb    # notebook penelitian (pelatihan model, Google Colab)
+│
+├── model_asli/                      # model Keras hasil notebook (sumber konversi)
+│   ├── resnet50_daun_padi.keras     # ±217 MB, tidak masuk git (lihat .gitignore)
+│   └── class_names.json             # urutan kelas: blast, blight, tungro
 │
 ├── website/                         # ← seluruh website ada di sini
 │   ├── index.html                   # halaman Beranda
@@ -35,11 +41,13 @@ Klasifikasi Penyakit Daun Padi/
 │       ├── README.md
 │       ├── model.json               # ← dibuat oleh tools/konversi_model.py
 │       ├── group1-shard*of*.bin     # ← bobot model (±96 MB total)
-│       └── metadata.json            # ← daftar kelas
+│       └── metadata.json            # ← daftar kelas + versi model (nama cache)
 │
-└── tools/
-    ├── konversi_model.py            # konversi .keras → TensorFlow.js
-    └── requirements.txt             # dependensi skrip konversi
+├── tools/
+│   ├── konversi_model.py            # konversi .keras → TensorFlow.js
+│   └── requirements.txt             # dependensi skrip konversi
+│
+└── .github/workflows/pages.yml      # publikasi otomatis folder website/ ke GitHub Pages
 ```
 
 ## 2. Halaman
@@ -47,7 +55,7 @@ Klasifikasi Penyakit Daun Padi/
 | File | Halaman | Isi |
 |---|---|---|
 | `index.html` | Beranda | Judul dan penjelasan singkat, tombol "Mulai deteksi", 3 langkah cara kerja, kartu 3 penyakit (tautan ke `penyakit.html`). |
-| `deteksi.html` | Deteksi | Status pemuatan model, area unggah (klik / seret dan lepas / tempel Cmd+V), tips foto, lalu hasil: nama penyakit, % keyakinan, citra 224×224, heatmap Grad-CAM, probabilitas 3 kelas, gejala dan penanganan. |
+| `deteksi.html` | Deteksi | Area unggah (klik / seret dan lepas / tempel Cmd+V), tips foto, lalu hasil: nama penyakit, % keyakinan, citra 224×224, heatmap Grad-CAM, probabilitas 3 kelas, gejala dan penanganan. |
 | `penyakit.html` | Penyakit | Satu bagian per penyakit (`#blast`, `#blight`, `#tungro`): penyebab, cara penyebaran, gejala, penanganan umum. |
 | `tentang.html` | Tentang | Metrik performa, arsitektur, dataset, hasil per kelas, penjelasan Grad-CAM, batasan model. |
 
@@ -71,7 +79,9 @@ Semua halaman memakai **header** (logo + menu: Beranda, Deteksi, Penyakit, Tenta
 (harus sama dengan `classes` di `model/metadata.json`). Setiap entri berisi nama, nama latin, jenis, ringkasan, gejala, dan penanganan.
 
 **`js/deteksi.js`** menjalankan alur deteksi:
-1. Memuat `model/metadata.json` dan `model/model.json` (dengan indikator progres).
+1. Memuat `model/metadata.json` dan `model/model.json` diam-diam di latar belakang (tanpa indikator).
+   File model disimpan di Cache Storage browser dengan nama `model-padi-<versi>`, jadi hanya kunjungan
+   pertama yang mengunduh. Jika tombol Analisis ditekan sebelum model siap, tombol menunggu ("Menyiapkan…").
 2. Menerima foto JPG/PNG maksimum 10 MB.
 3. Preprocessing **sama dengan notebook**: decode RGB → `resizeBilinear` 224×224 (tanpa menjaga rasio).
 4. `model.execute({citra}, ["probabilities", "gradcam"])`.
@@ -96,7 +106,7 @@ float16 (tanpa `--float32`) mengubah 21 dari 500 prediksi dataset, jadi tidak di
 ## 5. Cara menyiapkan model
 
 1. Unduh `resnet50_daun_padi.keras` dan `class_names.json` dari Google Drive
-   (`MyDrive/PROJECT/hasil_skripsi/`), lalu simpan misalnya di folder `model_asli/`.
+   (`MyDrive/PROJECT/hasil_skripsi/`), lalu simpan di folder `model_asli/`.
 2. Pasang dependensi konversi (Python 3.10–3.12):
    ```bash
    python3 -m venv .venv
@@ -133,4 +143,5 @@ GitHub Pages, Netlify, atau Vercel.
 - Model hanya mengenal 3 kelas (blast, blight, tungro). Foto daun sehat tetap akan diberi salah satu label,
   karena itu ada peringatan keyakinan rendah.
 - Versi web memakai bobot float32 dan membaca piksel tanpa konversi profil warna, sama seperti notebook.
-- Pemuatan pertama mengunduh ±96 MB. Setelah itu browser menyimpannya di cache.
+- Pemuatan pertama mengunduh ±96 MB. Setelah itu model diambil dari Cache Storage browser; cache otomatis
+  diganti jika `versi` di `metadata.json` berubah (diisi oleh `tools/konversi_model.py`).

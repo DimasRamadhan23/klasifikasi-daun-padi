@@ -19,12 +19,11 @@
   const btnReset = $("btn-reset");
   const errorEl = $("error");
   const resultSec = $("hasil");
-  const statusDot = $("status-dot");
-  const statusText = $("status-text");
-  const progress = $("progress");
   const banner = $("model-banner");
 
   let model = null;
+  let modelPromise = null; // selesai saat model siap (atau gagal → null)
+  let modelFailed = false;
   let classes = [];
   let file = null;
   let previewUrl = null;
@@ -34,10 +33,6 @@
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-  function setStatus(state, text) {
-    statusDot.className = "dot " + state;
-    statusText.textContent = text;
-  }
   function showError(msg) {
     errorEl.textContent = msg;
     errorEl.hidden = !msg;
@@ -47,57 +42,85 @@
     banner.hidden = false;
   }
   function updateButtons() {
-    btnAnalyze.disabled = !file || !model;
+    btnAnalyze.disabled = !file || modelFailed;
     btnReset.disabled = !file;
   }
 
   // ---------------------------------------------------------------- model
+  // File model (byte-identik, tanpa diubah) disimpan di Cache Storage browser,
+  // sehingga hanya kunjungan pertama yang mengunduh ~92 MB. Nama cache memakai
+  // "versi" dari metadata.json: jika model diganti, cache lama dibuang otomatis.
+  const CACHE_PREFIX = "model-padi-";
+
+  async function makeCachedFetch(versi) {
+    let cache = null;
+    try {
+      if (versi && "caches" in window) {
+        const name = CACHE_PREFIX + versi;
+        for (const key of await caches.keys()) {
+          if (key.startsWith(CACHE_PREFIX) && key !== name) await caches.delete(key);
+        }
+        cache = await caches.open(name);
+      }
+    } catch {
+      cache = null; // mis. mode privat atau penyimpanan diblokir: unduh biasa
+    }
+    return async (url, init) => {
+      if (cache) {
+        try {
+          const hit = await cache.match(url);
+          if (hit) return hit;
+        } catch {}
+      }
+      const res = await fetch(url, init);
+      if (cache && res.ok) cache.put(url, res.clone()).catch(() => {});
+      return res;
+    };
+  }
+
+  // Model dimuat diam-diam di latar belakang; tidak ada indikator di layar
+  // kecuali jika gagal.
   async function loadModel() {
     if (location.protocol === "file:") {
-      setStatus("err", "Model tidak bisa dimuat");
+      modelFailed = true;
       showBanner(
         "<p><b>Halaman dibuka langsung sebagai file.</b> Browser memblokir pemuatan model dari <code>file://</code>.</p>" +
           "<p>Jalankan lewat server lokal, misalnya klik kanan <code>index.html</code> → <b>Open with Live Server</b>, " +
           "atau jalankan <code>python3 -m http.server</code> di folder <code>website/</code> lalu buka " +
           "<code>http://localhost:8000</code>.</p>"
       );
-      return;
+      updateButtons();
+      return null;
     }
     if (!window.tf) {
-      setStatus("err", "TensorFlow.js gagal dimuat");
+      modelFailed = true;
       showBanner("<p>Pustaka TensorFlow.js tidak dapat diunduh. Periksa koneksi internet lalu muat ulang halaman.</p>");
-      return;
+      updateButtons();
+      return null;
     }
     try {
-      setStatus("loading", "Memuat model…");
-      const meta = await fetch(META_URL).then((r) => {
+      // metadata.json kecil dan selalu dicek ulang agar versi model terbaru terdeteksi.
+      const meta = await fetch(META_URL, { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error("metadata");
         return r.json();
       });
       classes = meta.classes;
-      progress.hidden = false;
-      model = await tf.loadGraphModel(MODEL_URL, {
-        onProgress: (f) => {
-          progress.firstElementChild.style.width = Math.round(f * 100) + "%";
-          setStatus("loading", `Memuat model… ${Math.round(f * 100)}%`);
-        },
-      });
-      progress.hidden = true;
+      const fetchFunc = await makeCachedFetch(meta.versi);
+      model = await tf.loadGraphModel(MODEL_URL, { fetchFunc });
       // Pemanasan agar prediksi pertama tidak lambat.
       tf.tidy(() => model.execute({ citra: tf.zeros([1, IMG_SIZE, IMG_SIZE, 3]) }, ["probabilities"]));
-      setStatus("ok", `Model siap · ${classes.length} kelas · backend ${tf.getBackend()}`);
     } catch (err) {
       console.error(err);
       model = null;
-      progress.hidden = true;
-      setStatus("err", "Model belum tersedia");
+      modelFailed = true;
       showBanner(
         "<p><b>File model tidak ditemukan di folder <code>model/</code>.</b></p>" +
           "<p>Konversi model hasil notebook dengan <code>tools/konversi_model.py</code> " +
-          "(lihat WEBSITE.md bagian “Cara menyiapkan model”).</p>"
+          "(lihat README.md bagian “Cara menyiapkan model”).</p>"
       );
     }
     updateButtons();
+    return model;
   }
 
   // ---------------------------------------------------------------- input
@@ -156,17 +179,28 @@
   }
 
   async function analyze() {
-    if (!file || !model) return;
+    if (!file) return;
     showError("");
     btnAnalyze.classList.add("loading");
     btnAnalyze.disabled = true;
-    btnAnalyze.querySelector(".btn-label").textContent = "Menganalisis…";
+    const label = btnAnalyze.querySelector(".btn-label");
+    if (!model) {
+      // Pengguna menekan Analisis sebelum model selesai diunduh: tunggu dulu.
+      label.textContent = "Menyiapkan…";
+      await modelPromise;
+      if (!model) {
+        showError("Model gagal dimuat. Muat ulang halaman lalu coba lagi.");
+        finish();
+        return;
+      }
+    }
+    label.textContent = "Menganalisis…";
     const t0 = performance.now();
 
     let bitmap;
     try {
       // Baca piksel apa adanya (tanpa konversi profil warna), sama seperti
-      // tf.io.decode_image di notebook/app.py.
+      // tf.io.decode_image di notebook.
       bitmap = await createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
     } catch {
       showError("File tidak dapat dibaca sebagai gambar.");
@@ -251,5 +285,5 @@
     resultSec.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  loadModel();
+  modelPromise = loadModel();
 })();

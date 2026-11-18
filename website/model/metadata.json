@@ -11,5 +11,6 @@
   "outputs": [
     "probabilities",
     "gradcam"
-  ]
+  ],
+  "versi": "ac4329d64a66b8ff"
 }

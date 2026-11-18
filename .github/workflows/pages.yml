@@ -1,4 +1,4 @@
-name: Deploy website ke GitHub Pages
+name: klasifikasi Penyakit daun Padi
 
 on:
   push:

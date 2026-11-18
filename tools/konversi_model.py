@@ -18,6 +18,7 @@ Pemakaian:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -136,6 +137,17 @@ def convert(saved_dir, out_dir, float16):
     )
 
 
+def model_version(out_dir):
+    """Sidik jari isi model.json + semua shard. Website memakainya sebagai nama cache,
+    jadi model baru otomatis diunduh ulang dan cache lama dibuang."""
+    out_dir = Path(out_dir)
+    h = hashlib.sha256((out_dir / "model.json").read_bytes())
+    for group in json.loads((out_dir / "model.json").read_text())["weightsManifest"]:
+        for path in group["paths"]:
+            h.update((out_dir / path).read_bytes())
+    return h.hexdigest()[:16]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, help="path resnet50_daun_padi.keras")
@@ -167,6 +179,7 @@ def main():
         convert(saved, out, float16=not args.float32)
 
     meta = {
+        "versi": model_version(out),
         "classes": classes,
         "img_size": IMG_SIZE,
         "last_conv": LAST_CONV,
