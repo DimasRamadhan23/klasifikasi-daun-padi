@@ -14,7 +14,9 @@ Pemakaian:
         --model  path/ke/resnet50_daun_padi.keras \
         --classes path/ke/class_names.json \
         --out    website/model
-    # tambahkan --float32 untuk bobot penuh (~94 MB) alih-alih float16 (~47 MB)
+
+Bobot disimpan float32 penuh (~96 MB) agar hasil sama persis dengan notebook.
+--float16 (~48 MB) hanya untuk percobaan: terbukti mengubah 21 dari 500 prediksi.
 """
 
 import argparse
@@ -153,7 +155,9 @@ def main():
     ap.add_argument("--model", required=True, help="path resnet50_daun_padi.keras")
     ap.add_argument("--classes", required=True, help="path class_names.json")
     ap.add_argument("--out", default="website/model", help="folder keluaran (default: website/model)")
-    ap.add_argument("--float32", action="store_true", help="simpan bobot float32 penuh (lebih besar)")
+    ap.add_argument("--float16", action="store_true",
+                    help="simpan bobot float16 (lebih kecil, TETAPI hasil berbeda dari notebook)")
+    ap.add_argument("--float32", action="store_true", help=argparse.SUPPRESS)  # bawaan; tetap diterima
     args = ap.parse_args()
 
     classes = json.loads(Path(args.classes).read_text())
@@ -176,14 +180,14 @@ def main():
                     f.unlink()
         out.mkdir(parents=True, exist_ok=True)
         print("Mengonversi ke TensorFlow.js ...")
-        convert(saved, out, float16=not args.float32)
+        convert(saved, out, float16=args.float16)
 
     meta = {
         "versi": model_version(out),
         "classes": classes,
         "img_size": IMG_SIZE,
         "last_conv": LAST_CONV,
-        "weights": "float32" if args.float32 else "float16",
+        "weights": "float16" if args.float16 else "float32",
         "inputs": "citra [1,224,224,3] float32 0-255 (preprocess_input di dalam graf)",
         "outputs": ["probabilities", "gradcam"],
     }

@@ -10,3 +10,5 @@ static/uploads/
 *.pth
 *.h5
 *.keras
+# Model final dari notebook (besar, simpan di Drive saja)
+model_final/

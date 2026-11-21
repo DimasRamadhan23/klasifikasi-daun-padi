@@ -171,6 +171,76 @@
     if (item) setFile(item.getAsFile());
   });
 
+  // ---------------------------------------------------------------- orientasi EXIF
+  // tf.io.decode_image di notebook MENGABAIKAN tanda orientasi EXIF, sedangkan browser
+  // selalu memutar foto sesuai tanda itu (opsi imageOrientation tidak bisa mematikannya).
+  // Agar piksel yang masuk model sama dengan notebook, tanda orientasi pada SALINAN file
+  // diubah menjadi 1 (normal) sebelum dibaca. File asli pengguna tidak diubah.
+
+  // Ubah tag Orientation (0x0112) di IFD0 blok TIFF/EXIF menjadi 1. Mengembalikan true jika diubah.
+  function patchTiffOrientation(view, start, end) {
+    if (start + 8 > end) return false;
+    const order = view.getUint16(start);
+    if (order !== 0x4949 && order !== 0x4d4d) return false;
+    const le = order === 0x4949;
+    const ifd = start + view.getUint32(start + 4, le);
+    if (ifd + 2 > end) return false;
+    const n = view.getUint16(ifd, le);
+    for (let i = 0; i < n; i++) {
+      const e = ifd + 2 + i * 12;
+      if (e + 12 > end) return false;
+      if (view.getUint16(e, le) === 0x0112) {
+        if (view.getUint16(e + 8, le) === 1) return false;
+        view.setUint16(e + 8, 1, le);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function crc32(bytes, from, to) {
+    let c = ~0;
+    for (let i = from; i < to; i++) {
+      c ^= bytes[i];
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+    return ~c >>> 0;
+  }
+
+  async function withoutExifOrientation(f) {
+    const buf = await f.arrayBuffer();
+    const view = new DataView(buf);
+    let changed = false;
+    if (view.byteLength > 4 && view.getUint16(0) === 0xffd8) {
+      // JPEG: cari segmen APP1 "Exif\0\0" sebelum data gambar (SOS).
+      let o = 2;
+      while (o + 4 <= view.byteLength && view.getUint8(o) === 0xff) {
+        const marker = view.getUint8(o + 1);
+        if (marker === 0xda || marker === 0xd9) break;
+        const len = view.getUint16(o + 2);
+        if (marker === 0xe1 && view.getUint32(o + 4) === 0x45786966 && view.getUint16(o + 8) === 0) {
+          changed = patchTiffOrientation(view, o + 10, Math.min(o + 2 + len, view.byteLength)) || changed;
+        }
+        o += 2 + len;
+      }
+    } else if (view.byteLength > 8 && view.getUint32(0) === 0x89504e47) {
+      // PNG: chunk "eXIf" berisi blok TIFF; CRC chunk dihitung ulang setelah diubah.
+      const bytes = new Uint8Array(buf);
+      let o = 8;
+      while (o + 12 <= view.byteLength) {
+        const len = view.getUint32(o);
+        const type = view.getUint32(o + 4);
+        if (o + 12 + len > view.byteLength) break;
+        if (type === 0x65584966 && patchTiffOrientation(view, o + 8, o + 8 + len)) {
+          view.setUint32(o + 8 + len, crc32(bytes, o + 4, o + 8 + len));
+          changed = true;
+        }
+        o += 12 + len;
+      }
+    }
+    return changed ? new Blob([buf], { type: f.type }) : f;
+  }
+
   // ---------------------------------------------------------------- prediksi
   // Colormap "jet" seperti matplotlib, x di [0, 1].
   function jet(x) {
@@ -199,9 +269,10 @@
 
     let bitmap;
     try {
-      // Baca piksel apa adanya (tanpa konversi profil warna), sama seperti
-      // tf.io.decode_image di notebook.
-      bitmap = await createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+      // Baca piksel apa adanya (tanpa konversi profil warna dan tanpa rotasi EXIF),
+      // sama seperti tf.io.decode_image di notebook.
+      const src = await withoutExifOrientation(file);
+      bitmap = await createImageBitmap(src, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
     } catch {
       showError("File tidak dapat dibaca sebagai gambar.");
       finish();
