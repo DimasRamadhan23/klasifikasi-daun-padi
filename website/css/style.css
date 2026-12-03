@@ -229,9 +229,10 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
 .disease-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .disease h2 { font-size: 1.5rem; margin-bottom: 2px; }
 .disease > p { color: var(--muted); }
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-.fact { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
-.fact b { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.disease-signs h4 { font-size: .95rem; margin-bottom: 6px; }
+.disease-signs ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
+.disease-signs li { margin-bottom: 4px; }
+.disease-signs li:last-child { margin-bottom: 0; }
 
 /* 8. Tentang */
 .about-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding-bottom: 20px; }
@@ -277,7 +278,7 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
   }
   .nav.open { display: flex; }
   .nav a { padding: 10px 12px; }
-  .info-cols, .facts { grid-template-columns: 1fr; }
+  .info-cols { grid-template-columns: 1fr; }
   .result-head h2 { font-size: 1.5rem; }
   .conf span { font-size: 1.6rem; }
   .dropzone { min-height: 220px; }
