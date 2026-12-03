@@ -216,7 +216,10 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
 .info-cols li { margin-bottom: 4px; }
 
 /* 7. Penyakit */
-.disease-list { display: grid; gap: 24px; padding-bottom: 40px; }
+.disease-list { display: grid; grid-template-columns: 1fr; align-items: stretch; gap: 24px; padding-bottom: 40px; }
+.disease-list > .disease { min-width: 0; }
+@media (min-width: 600px) { .disease-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 992px) { .disease-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .disease { border-top: 4px solid var(--accent); scroll-margin-top: 76px; }
 .disease-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .disease h2 { font-size: 1.5rem; margin-bottom: 2px; }
@@ -225,7 +228,7 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
 .disease-signs ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
 .disease-signs li { margin-bottom: 4px; }
 .disease-signs li:last-child { margin-bottom: 0; }
-.disease-note { margin: 0; color: var(--muted); }
+.disease-note { grid-column: 1 / -1; margin: 0; color: var(--muted); }
 
 /* 8. Tentang */
 .about-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding-bottom: 20px; }
