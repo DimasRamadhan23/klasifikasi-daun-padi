@@ -10,22 +10,46 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read # untuk mengecek artifact sebelum deploy
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Artifact besar (~89 MB, bobot model) kadang belum muncul di API
+      # sesaat setelah diunggah, sehingga deploy-pages gagal dengan
+      # "No artifacts named github-pages". Tunggu sampai artifact terdaftar.
+      - name: Tunggu artifact Pages terdaftar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq '.total_count')
+            if [ "${n:-0}" -ge 1 ]; then
+              echo "Artifact github-pages ditemukan (cek ke-$i)."
+              exit 0
+            fi
+            echo "Artifact belum terdaftar, tunggu 5 detik... (cek ke-$i)"
+            sleep 5
+          done
+          echo "::error::Artifact github-pages tidak muncul setelah 150 detik."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
