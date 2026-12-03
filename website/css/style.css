@@ -231,16 +231,26 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
 .disease-note { grid-column: 1 / -1; margin: 0; color: var(--muted); }
 
 /* 8. Tentang */
-.about-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding-bottom: 20px; }
-.about-grid > * { min-width: 0; }
-.about-grid h2 { font-size: 1.15rem; }
-.arch { padding-left: 1.2em; margin: 0 0 12px; }
-.arch li { margin-bottom: 4px; }
-.tbl-wrap { overflow-x: auto; }
-.tbl { width: 100%; border-collapse: collapse; font-size: .92rem; }
-.tbl th, .tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
-.tbl th { color: var(--muted); font-weight: 600; }
-.tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+.about { display: grid; gap: 24px; padding-bottom: 24px; }
+.about-card { border-top: 4px solid var(--primary); }
+.about-card--warn { border-top-color: var(--yellow); }
+.about-card h2, .about-title { font-size: 1.15rem; }
+.about-card > p { margin-bottom: 12px; }
+.how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.how-step { border-top: 4px solid var(--primary); }
+.how-step h3 { font-size: 1.05rem; margin-bottom: 4px; }
+.how-step p { color: var(--muted); margin: 0; font-size: .95rem; }
+.how-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; margin-bottom: 12px;
+  background: var(--primary-soft); color: var(--primary);
+}
+.how-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: .9rem; font-weight: 600;
+}
+.chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; }
 .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .stat { background: var(--surface-2); border-radius: 10px; padding: 14px; border-left: 4px solid var(--yellow); }
 .stat span { display: block; font-size: 1.5rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
@@ -263,7 +273,7 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
   .detect { grid-template-columns: 1fr; }
   .result-grid { grid-template-columns: 1fr 1fr; }
   .probs { grid-column: 1 / -1; }
-  .steps, .class-strip, .about-grid { grid-template-columns: 1fr; }
+  .steps, .class-strip { grid-template-columns: 1fr; }
   .metrics { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
@@ -275,6 +285,7 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
   .nav.open { display: flex; }
   .nav a { padding: 10px 12px; }
   .info-cols { grid-template-columns: 1fr; }
+  .how { grid-template-columns: 1fr; }
   .result-head h2 { font-size: 1.5rem; }
   .conf span { font-size: 1.6rem; }
   .dropzone { min-height: 220px; }

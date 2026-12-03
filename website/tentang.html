@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tentang Model — DaunPadi</title>
-  <meta name="description" content="Arsitektur, dataset, dan performa model ResNet-50 untuk klasifikasi penyakit daun padi.">
+  <meta name="description" content="Performa, cara kerja, dataset, dan batasan model ResNet-50 untuk klasifikasi penyakit daun padi.">
   <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=20261203">
+  <link rel="stylesheet" href="css/style.css?v=20261203b">
 </head>
 <body>
   <header class="topbar">
@@ -31,78 +31,63 @@
         dan Interpretasi Grad-CAM</i>.</p>
     </div>
 
-    <section class="card" style="margin-bottom:20px">
-      <h2 style="font-size:1.15rem">Performa</h2>
-      <div class="metrics">
-        <div class="stat"><span>97,33%</span><small>Akurasi data uji (75 citra)</small></div>
-        <div class="stat"><span>96,36%</span><small>Macro F1 data uji</small></div>
-        <div class="stat"><span>98,40%</span><small>Akurasi 5-fold (± 0,89)</small></div>
-        <div class="stat"><span>98,07%</span><small>Macro F1 5-fold (± 1,15)</small></div>
-      </div>
-    </section>
+    <div class="about">
+      <section class="card about-card">
+        <h2>Performa</h2>
+        <div class="metrics">
+          <div class="stat"><span>96,00%</span><small>Akurasi data uji (75 citra)</small></div>
+          <div class="stat"><span>94,71%</span><small>Macro F1 data uji</small></div>
+          <div class="stat"><span>97,80%</span><small>Akurasi 5-fold (± 0,84)</small></div>
+          <div class="stat"><span>97,18%</span><small>Macro F1 5-fold (± 0,95)</small></div>
+        </div>
+      </section>
 
-    <div class="about-grid">
-      <section class="card">
-        <h2>Arsitektur</h2>
-        <ol class="arch">
-          <li>Input 224×224×3 + <code>preprocess_input</code></li>
-          <li>ResNet-50 (bobot ImageNet)</li>
-          <li>Global Average Pooling</li>
-          <li>Dropout 0,3 → Dense 256 ReLU → Dropout 0,3</li>
-          <li>Dense 3 Softmax</li>
+      <section aria-labelledby="cara-kerja">
+        <h2 id="cara-kerja" class="about-title">Cara kerja model</h2>
+        <ol class="how">
+          <li class="card how-step">
+            <span class="how-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>
+            </span>
+            <h3>Foto daun</h3>
+            <p>Unggah foto satu helai daun padi dengan latar polos.</p>
+          </li>
+          <li class="card how-step">
+            <span class="how-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+            </span>
+            <h3>Analisis ResNet-50</h3>
+            <p>Model ResNet-50 hasil transfer learning dari ImageNet mengenali pola bercak dan warna pada daun.</p>
+          </li>
+          <li class="card how-step">
+            <span class="how-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/></svg>
+            </span>
+            <h3>Hasil + Grad-CAM</h3>
+            <p>Website menampilkan kelas penyakit, nilai keyakinan, dan heatmap area daun yang paling memengaruhi prediksi.</p>
+          </li>
         </ol>
-        <p class="muted small">Pelatihan dua tahap: kepala klasifikasi dengan Adam (lr 0,001), lalu
-          <i>fine-tuning</i> 30 layer teratas dengan Adam (lr 0,00001). Augmentasi berupa flip horizontal, rotasi,
-          zoom, dan kontras. Bobot kelas dipakai untuk menyeimbangkan kelas tungro.</p>
       </section>
 
-      <section class="card">
+      <section class="card about-card">
         <h2>Dataset</h2>
-        <p class="muted small">500 citra daun padi (Kaggle), dibagi 70:15:15 secara <i>stratified</i>.</p>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th>Kelas</th><th class="num">Citra</th><th class="num">Latih</th><th class="num">Validasi</th><th class="num">Uji</th></tr></thead>
-            <tbody>
-              <tr><td>blast</td><td class="num">200</td><td class="num">140</td><td class="num">30</td><td class="num">30</td></tr>
-              <tr><td>blight</td><td class="num">220</td><td class="num">154</td><td class="num">33</td><td class="num">33</td></tr>
-              <tr><td>tungro</td><td class="num">80</td><td class="num">56</td><td class="num">12</td><td class="num">12</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <p class="muted">500 citra daun padi dari Kaggle, dibagi 70% latih, 15% validasi, 15% uji.</p>
+        <ul class="chips">
+          <li class="chip" style="--accent: var(--blast)">blast · 200 citra</li>
+          <li class="chip" style="--accent: var(--blight)">blight · 220 citra</li>
+          <li class="chip" style="--accent: var(--tungro)">tungro · 80 citra</li>
+        </ul>
       </section>
 
-      <section class="card">
-        <h2>Hasil per kelas (data uji)</h2>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th>Kelas</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead>
-            <tbody>
-              <tr><td>blast</td><td class="num">100,00</td><td class="num">96,67</td><td class="num">98,31</td></tr>
-              <tr><td>blight</td><td class="num">100,00</td><td class="num">96,97</td><td class="num">98,46</td></tr>
-              <tr><td>tungro</td><td class="num">85,71</td><td class="num">100,00</td><td class="num">92,31</td></tr>
-              <tr><td><b>Macro</b></td><td class="num"><b>95,24</b></td><td class="num"><b>97,88</b></td><td class="num"><b>96,36</b></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>Grad-CAM</h2>
-        <p class="muted small">Grad-CAM dihitung pada layer <code>conv5_block3_out</code>. Gradien skor kelas terhadap
-          <i>feature map</i> dirata-ratakan menjadi bobot tiap kanal, lalu kombinasi berbobotnya dilewatkan ReLU dan
-          dinormalisasi. Warna merah menandai area yang paling memengaruhi keputusan model.</p>
+      <section class="card about-card about-card--warn">
+        <h2>Batasan</h2>
+        <ul class="notes">
+          <li>Model hanya mengenali 3 kelas. Daun sehat atau penyakit lain tetap akan diberi salah satu label.</li>
+          <li>Model masih ikut memperhatikan latar, jadi gunakan foto dengan latar polos berwarna terang.</li>
+          <li>Dataset kecil (500 citra), sehingga akurasi di lapangan bisa lebih rendah.</li>
+        </ul>
       </section>
     </div>
-
-    <section class="card" style="margin-bottom:24px">
-      <h2 style="font-size:1.15rem">Batasan</h2>
-      <ul class="notes">
-        <li>Model hanya mengenal 3 kelas. Belum ada kelas daun sehat, sehingga foto daun sehat tetap akan diberi label penyakit.</li>
-        <li>Analisis Grad-CAM menunjukkan sekitar 66% intensitas heatmap jatuh di latar belakang, jadi foto dengan latar polos memberi hasil lebih andal.</li>
-        <li>Dataset kecil (500 citra) dan kelas tungro paling sedikit (80 citra), sehingga akurasi di lapangan bisa lebih rendah.</li>
-        <li>Versi web memakai bobot float32 penuh (TensorFlow.js), sehingga hasilnya sama dengan model di notebook. Pemuatan pertama mengunduh ±96 MB.</li>
-      </ul>
-    </section>
   </main>
 
   <footer class="footer">
@@ -113,6 +98,6 @@
     </div>
   </footer>
 
-  <script src="js/main.js?v=20261203"></script>
+  <script src="js/main.js?v=20261203b"></script>
 </body>
 </html>
