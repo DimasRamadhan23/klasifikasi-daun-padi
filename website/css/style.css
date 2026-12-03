@@ -187,14 +187,6 @@ code {
 .dz-empty b { color: var(--text); }
 .preview { max-height: 360px; width: 100%; object-fit: contain; }
 .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
-.model-status { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--muted); margin-bottom: 12px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
-.dot.ok { background: var(--primary); }
-.dot.loading { background: #d97706; animation: pulse 1s ease-in-out infinite; }
-.dot.err { background: var(--error); }
-@keyframes pulse { 50% { opacity: .35; } }
-.progress { height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: -4px 0 12px; }
-.progress > i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s; }
 
 .result { display: grid; gap: 20px; padding-bottom: 32px; scroll-margin-top: 72px; }
 .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
@@ -233,6 +225,7 @@ figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; text-align
 .disease-signs ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
 .disease-signs li { margin-bottom: 4px; }
 .disease-signs li:last-child { margin-bottom: 0; }
+.disease-note { margin: 0; color: var(--muted); }
 
 /* 8. Tentang */
 .about-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding-bottom: 20px; }
